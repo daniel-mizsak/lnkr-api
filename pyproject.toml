@@ -7,18 +7,18 @@
   authors = [{ name = "Daniel Mizsak", email = "daniel@mizsak.com" }]
   dependencies = [
     "PyJWT==2.15.1",
-    "SQLAlchemy[asyncio]==2.1.8",
+    "SQLAlchemy[asyncio]==2.1.9",
     "alembic[tz]==1.20.1",
     "anyio==4.16.0",
     "argon2-cffi==25.1.0",
-    "fastapi[standard]==0.163.1",
-    "geoip2==5.3.0",
-    "httpx2==2.16.0",
+    "fastapi[standard]==0.165.0",
+    "geoip2==5.4.0",
+    "httpx2==2.16.2",
     "psycopg[binary]==3.3.9",
     "pydantic-settings==2.16.3",
-    "redis==8.1.0",
+    "redis==8.2.0",
     "segno==1.6.6",
-    "sentry-sdk==2.75.0",
+    "sentry-sdk==3.0.1",
     "ua-parser[regex]==1.0.2",
   ]
 
@@ -31,23 +31,23 @@
 
 [dependency-groups]
   dev = [
-    "ansible-lint==26.11.0",
+    "ansible-lint==26.11.1",
     "beautifulsoup4==4.15.0",
-    "coverage==7.17.3",
-    "prek==0.5.10",
+    "coverage==7.17.5",
+    "prek==0.5.12",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "testcontainers[postgres]==4.15.0",
     "time-machine==3.6.0",
-    "ty==0.0.104",
+    "ty==0.0.112",
     { include-group = "lint" },
   ]
   deployment = [
-    "ansible==14.6.0",
-    "pulumi==3.276.0",
+    "ansible==15.0.0",
+    "pulumi==3.278.0",
     "pulumi-cloudflare==6.24.0",
   ]
-  lint = ["ruff==0.17.5"]
+  lint = ["ruff==0.17.6"]
 
 # Build System
 [build-system]
