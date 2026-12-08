@@ -15,9 +15,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from maxminddb import InvalidDatabaseError
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.integrations.logging import LoggingIntegration
 
-from lnkr.api.dependencies.header import CLIENT_IP_HEADER, FRONTEND_API_KEY_HEADER
 from lnkr.api.exception_handlers import register_exception_handlers
 from lnkr.api.main import api_router
 from lnkr.config.application_settings import ApplicationEnvironment, application_settings
@@ -36,12 +35,20 @@ if (application_settings.SENTRY_DSN is not None) and (
     sentry_sdk.init(
         dsn=application_settings.SENTRY_DSN.get_secret_value(),
         environment=application_settings.ENVIRONMENT,
-        send_default_pii=False,
-        include_local_variables=False,
-        include_source_context=False,
-        max_request_body_size="never",
+        release=application_settings.APPLICATION_IMAGE_VERSION,
+        # https://docs.sentry.io/platforms/python/configuration/options/#data_collection
+        data_collection={
+            "user_info": False,
+            "http_headers": {"request": {"mode": "off"}},
+            "cookies": {"mode": "off"},
+            "url_query_params": {"mode": "off"},
+            "http_bodies": [],
+            "stack_frame_variables": False,
+            "frame_context_lines": 0,
+        },
         max_breadcrumbs=0,
-        event_scrubber=EventScrubber(denylist=[*DEFAULT_DENYLIST, FRONTEND_API_KEY_HEADER, CLIENT_IP_HEADER]),
+        attach_stacktrace=False,
+        integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
     )
 
 
