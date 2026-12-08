@@ -1,4 +1,16 @@
 ---
+- name: Pull application image
+  community.docker.docker_image_pull:
+    name: "{{ application_image_repository }}"
+    tag: "{{ application_image_version }}"
+    pull: always
+
+- name: Set application image
+  # TODO: Pin digests if tags may be overwritten or more Swarm nodes are added.
+  # Reusing a tag can leave old replicas running while health checks report the same version.
+  ansible.builtin.set_fact:
+    application_image: "{{ application_image_repository }}:{{ application_image_version }}"
+
 - name: Copy application to host
   ansible.builtin.copy:
     src: ./../compose.production.yml
@@ -10,9 +22,9 @@
 - name: Run database migrations
   community.docker.docker_container:
     name: "{{ application_name }}-database-migration"
-    image: ghcr.io/daniel-mizsak/lnkr-api:latest
+    image: "{{ application_image }}"
     command: ["bash", "alembic/run-database-migrations.sh"]
-    pull: always
+    pull: never
     detach: false
     cleanup: true
     restart_policy: "no"
@@ -32,7 +44,7 @@
 - name: Run application cleanup
   community.docker.docker_container:
     name: "{{ application_name }}-cleanup"
-    image: ghcr.io/daniel-mizsak/lnkr-api:latest
+    image: "{{ application_image }}"
     command: ["lnkr-cleanup"]
     pull: never
     detach: false
@@ -55,24 +67,67 @@
     compose:
       - /deploy/applications/{{ application_name }}/compose.yml
     state: present
+    resolve_image: never
+    detach: false # Let Docker wait for the service tasks to converge.
+  timeout: 300
   environment:
     APPLICATION_NAME: "{{ application_name }}"
+    APPLICATION_IMAGE: "{{ application_image }}"
+    API_HOST: "{{ lookup('env', 'API_HOST') }}"
+
+    # General
     ENVIRONMENT: "{{ lookup('env', 'ENVIRONMENT') }}"
+    APPLICATION_IMAGE_VERSION: "{{ application_image_version }}"
+    FRONTEND_APP_URL: "{{ lookup('env', 'FRONTEND_APP_URL') }}"
+    FRONTEND_FORWARD_URL: "{{ lookup('env', 'FRONTEND_FORWARD_URL') }}"
+
     ACCESS_TOKEN_SECRET_KEY: "{{ lookup('env', 'ACCESS_TOKEN_SECRET_KEY') }}"
+
     FRONTEND_API_KEY: "{{ lookup('env', 'FRONTEND_API_KEY') }}"
+
     SENTRY_DSN: "{{ lookup('env', 'SENTRY_DSN') }}"
 
+    # Postgres
     POSTGRES_HOST: "{{ lookup('env', 'POSTGRES_HOST') }}"
     POSTGRES_PORT: "{{ lookup('env', 'POSTGRES_PORT') }}"
     POSTGRES_PASSWORD: "{{ lookup('env', 'POSTGRES_PASSWORD') }}"
 
+    # Redis
     REDIS_HOST: "{{ lookup('env', 'REDIS_HOST') }}"
     REDIS_PORT: "{{ lookup('env', 'REDIS_PORT') }}"
     REDIS_USERNAME: "{{ lookup('env', 'REDIS_USERNAME') }}"
     REDIS_PASSWORD: "{{ lookup('env', 'REDIS_PASSWORD') }}"
     REDIS_DATABASE_APPLICATION: "{{ lookup('env', 'REDIS_DATABASE_APPLICATION') }}"
 
+    # SMTP
     SMTP_HOST: "{{ lookup('env', 'SMTP_HOST') }}"
     SMTP_PORT: "{{ lookup('env', 'SMTP_PORT') }}"
     SMTP_USER: "{{ lookup('env', 'SMTP_USER') }}"
     SMTP_PASSWORD: "{{ lookup('env', 'SMTP_PASSWORD') }}"
+    FROM_EMAIL: "{{ lookup('env', 'FROM_EMAIL') }}"
+
+- name: Verify application rollout
+  community.docker.docker_swarm_service_info:
+    name: "{{ application_name }}_lnkr-api"
+  register: application_service
+  until:
+    - application_service.exists
+    - application_service.service.Spec.TaskTemplate.ContainerSpec.Image == application_image
+    # Docker has already waited for convergence. Initial and unchanged deployments may have no update status.
+    - application_service.service.UpdateStatus.State | default('completed') == 'completed'
+  retries: 12
+  delay: 5
+
+- name: Verify public application health
+  ansible.builtin.uri:
+    url: "https://{{ lookup('env', 'API_HOST') }}/v1/health"
+    return_content: true
+  delegate_to: localhost
+  become: false
+  register: application_health
+  until:
+    - application_health.status == 200
+    - application_health.json.environment | default('') == lookup('env', 'ENVIRONMENT')
+    - application_health.json.version | default('') == application_image_version
+  retries: 12
+  delay: 5

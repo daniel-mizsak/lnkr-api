@@ -1,9 +1,8 @@
 """
 Tests for application settings.
 
-These tests ensure that changes to the default configurations will break the tests.
-Otherwise, (since the api tests are using references to the default values) the tests
-will pass in case of an accidental change.
+These tests verify application defaults and local development configuration.
+API tests reference these values, so explicit assertions catch accidental changes.
 
 Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 """
@@ -12,17 +11,19 @@ from lnkr.config.application_settings import ApplicationEnvironment, application
 
 
 def test_application_environment__supported_values() -> None:
-    assert set(ApplicationEnvironment.__members__.keys()) == {"DEVELOPMENT", "PRODUCTION"}
+    assert set(ApplicationEnvironment.__members__.keys()) == {"DEVELOPMENT", "STAGING", "PRODUCTION"}
 
     assert ApplicationEnvironment.DEVELOPMENT.value == "development"
+    assert ApplicationEnvironment.STAGING.value == "staging"
     assert ApplicationEnvironment.PRODUCTION.value == "production"
 
 
-def test_application_settings__default_values() -> None:
+def test_application_settings__configured_values() -> None:
     # General
     assert application_settings.ENVIRONMENT == ApplicationEnvironment.DEVELOPMENT
-    assert application_settings.FRONTEND_APP_URL == "https://app.lnkr.by"
-    assert application_settings.FRONTEND_FORWARD_URL == "https://lnkr.by"
+    assert application_settings.APPLICATION_IMAGE_VERSION == "development"
+    assert application_settings.FRONTEND_APP_URL == "http://localhost:3000"
+    assert application_settings.FRONTEND_FORWARD_URL == "http://localhost:3001"
     assert application_settings.DEVELOPMENT_USER_EMAIL == "user@example.com"
 
     assert application_settings.LOGIN_TOKEN_EXPIRE_MINUTES == 10
@@ -46,4 +47,4 @@ def test_application_settings__default_values() -> None:
     assert application_settings.FORWARD_PREFIX == "/forward"
 
     # SMTP
-    assert application_settings.FROM_EMAIL == "hello@lnkr.by"
+    assert application_settings.FROM_EMAIL == "hello@example.com"

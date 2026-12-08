@@ -14,6 +14,7 @@ class ApplicationEnvironment(StrEnum):
     """Environment enumeration."""
 
     DEVELOPMENT = "development"
+    STAGING = "staging"
     PRODUCTION = "production"
 
 
@@ -25,8 +26,9 @@ class ApplicationSettings(BaseSettings):
 
     # General
     ENVIRONMENT: ApplicationEnvironment
-    FRONTEND_APP_URL: str = "https://app.lnkr.by"
-    FRONTEND_FORWARD_URL: str = "https://lnkr.by"
+    APPLICATION_IMAGE_VERSION: str = "development"
+    FRONTEND_APP_URL: str
+    FRONTEND_FORWARD_URL: str
     DEVELOPMENT_USER_EMAIL: str = "user@example.com"
 
     LOGIN_TOKEN_EXPIRE_MINUTES: int = 10
@@ -70,7 +72,7 @@ class ApplicationSettings(BaseSettings):
     SMTP_PORT: int
     SMTP_USER: str
     SMTP_PASSWORD: SecretStr
-    FROM_EMAIL: str = "hello@lnkr.by"
+    FROM_EMAIL: str
 
     # GeoIP
     GEOIP_COUNTRY_DATABASE_PATH: str = "geoip/GeoLite2-Country.mmdb"

@@ -1,48 +1,86 @@
 ---
 - name: Deploy lnkr-api application
-  hosts: all
+  hosts: "{{ deployment_target | mandatory }}"
   become: true
-  gather_facts: true
+  gather_facts: false
   vars:
+    # General
     application_name: "lnkr-api"
     application_user_name: "ansible"
+
+    # Image
+    application_image_repository: ghcr.io/daniel-mizsak/lnkr-api
+
+    # Backup
     rclone_remote_name: "r2"
-    cloudflare_bucket_name: "{{ application_name }}" # Must match the bucket name used in pulumi's __main__.py
+    cloudflare_bucket_name: "{{ lookup('env', 'CLOUDFLARE_BUCKET_NAME') }}"
 
   pre_tasks:
+    - name: Verify deployment target
+      ansible.builtin.assert:
+        that:
+          - deployment_target in ["staging", "production"]
+        fail_msg: Deployment target must be either "staging" or "production".
+
     - name: Verify required environment variables are set
       ansible.builtin.assert:
         that: lookup('env', item) | length > 0
         fail_msg: "Required environment variable {{ item }} is not set or is empty"
         quiet: true
       loop:
+        - API_HOST
+
+        # General
         - ENVIRONMENT
+        - FRONTEND_APP_URL
+        - FRONTEND_FORWARD_URL
+
         - ACCESS_TOKEN_SECRET_KEY
+
         - FRONTEND_API_KEY
+
         - SENTRY_DSN
-        - POSTGRES_HOST
+
+        # Postgres
         - POSTGRES_IMAGE
+        - POSTGRES_PASSWORD_ROOT
+
+        - POSTGRES_HOST
         - POSTGRES_PORT
         - POSTGRES_PASSWORD
-        - POSTGRES_PASSWORD_ROOT
-        - REDIS_HOST
+
+        # Redis
         - REDIS_IMAGE
+
+        - REDIS_HOST
         - REDIS_PORT
         - REDIS_USERNAME
         - REDIS_PASSWORD
         - REDIS_DATABASE_APPLICATION
         - REDIS_DATABASE_TRAEFIK
+
+        # SMTP
         - SMTP_HOST
         - SMTP_PORT
         - SMTP_USER
         - SMTP_PASSWORD
+        - FROM_EMAIL
+
+        # GeoIP
         - GEOIP_ACCOUNT_ID
         - GEOIP_LICENSE_KEY
+
+        # Backup
+        - CLOUDFLARE_BUCKET_NAME
         - CLOUDFLARE_ACCOUNT_ID
         - CLOUDFLARE_ACCESS_KEY_ID
         - CLOUDFLARE_SECRET_ACCESS_KEY
         - AGE_PUBLIC_KEY
         - HEALTHCHECKS_DATABASE_BACKUP_UUID
+
+    - name: Gather host facts
+      # Gather facts needed for Docker installation only after deployment inputs are validated.
+      ansible.builtin.setup:
 
     - name: Update apt package cache
       ansible.builtin.apt:

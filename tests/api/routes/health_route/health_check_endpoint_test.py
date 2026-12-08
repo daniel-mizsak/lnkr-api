@@ -13,7 +13,7 @@ from redis.exceptions import RedisError
 from sqlalchemy.exc import OperationalError
 
 from lnkr.api.dependencies import get_cache
-from lnkr.config.application_settings import ApplicationEnvironment
+from lnkr.config.application_settings import ApplicationEnvironment, application_settings
 from lnkr.main import app
 
 if TYPE_CHECKING:
@@ -88,13 +88,17 @@ async def test_health_check__redis_ping_false(client: AsyncClient, caplog: pytes
 
 
 async def test_health_check__healthy_dependencies(client: AsyncClient) -> None:
-    response = await client.get(url="/health")
+    with mock.patch.object(application_settings, "APPLICATION_IMAGE_VERSION", "sha-1234567"):
+        response = await client.get(url="/health")
 
     assert response.status_code == status.HTTP_200_OK
 
     data = response.json()
 
-    assert data["message"] == "lnkr api running"
-    assert data["environment"] == ApplicationEnvironment.DEVELOPMENT
-    assert data["database"] is True
-    assert data["cache"] is True
+    assert data == {
+        "message": "lnkr api running",
+        "environment": ApplicationEnvironment.DEVELOPMENT,
+        "version": "sha-1234567",
+        "database": True,
+        "cache": True,
+    }
