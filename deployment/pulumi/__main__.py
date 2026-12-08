@@ -17,7 +17,7 @@ RETENTION_SECONDS = 90 * 24 * 60 * 60
 r2_bucket_lnkr_api_backup = cloudflare.R2Bucket(
     "r2_bucket_lnkr_api_backup",
     account_id=os.environ["CLOUDFLARE_ACCOUNT_ID"],
-    name="lnkr-api",  # Must match the application_name used in ansible's playbook.yml.
+    name=os.environ["CLOUDFLARE_BUCKET_NAME"],
     location="eeur",
     storage_class="Standard",
     opts=pulumi.ResourceOptions(protect=True),

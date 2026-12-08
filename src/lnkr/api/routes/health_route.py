@@ -59,6 +59,7 @@ async def health_check_endpoint(
         content={
             "message": "lnkr api running",
             "environment": application_settings.ENVIRONMENT,
+            "version": application_settings.APPLICATION_IMAGE_VERSION,
             "database": True,
             "cache": True,
         },

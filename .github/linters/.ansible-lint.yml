@@ -1,2 +1,5 @@
 ---
 strict: true
+
+extra_vars:
+  deployment_target: staging
