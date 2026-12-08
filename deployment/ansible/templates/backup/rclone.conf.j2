@@ -5,3 +5,6 @@ access_key_id = {{ lookup('env', 'CLOUDFLARE_ACCESS_KEY_ID') }}
 secret_access_key = {{ lookup('env', 'CLOUDFLARE_SECRET_ACCESS_KEY') }}
 endpoint = https://{{ lookup('env', 'CLOUDFLARE_ACCOUNT_ID') }}.r2.cloudflarestorage.com
 acl = private
+
+# The API token only has object access to this bucket, so skip bucket existence checks and creation.
+no_check_bucket = true

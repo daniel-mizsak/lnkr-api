@@ -62,21 +62,44 @@ Run the application locally using Docker Compose:
 just deploy-development
 ```
 
-### Production
+### Staging and Production
 
-Production runs on an Ubuntu VPS provisioned and hardened with [vps-setup](https://github.com/mlops-top/vps-setup).
+Staging and production run on Ubuntu VPSs provisioned and hardened with [vps-setup](https://github.com/mlops-top/vps-setup).
 
 Create R2 bucket for backups:
 
 ```bash
-just pulumi-stack-init
-just pulumi up
+just pulumi-staging-stack-init
+just pulumi-staging up
+
+just pulumi-production-stack-init
+just pulumi-production up
 ```
 
-Deploy to production:
+Deploy a published image:
 
 ```bash
-just deploy-production
+just deploy-staging <version>
+just deploy-production <version>
+```
+
+`<version>` accepts one of the following references:
+
+- `v1.2.0`: tag pushed by the CD workflow when a GitHub release is published.
+- `sha-<commit>`: tag pushed by a manual CD workflow run, naming the full Git commit SHA the image was built from.
+
+### Secret generation
+
+Access token:
+
+```bash
+openssl rand -hex 32
+```
+
+File encryption:
+
+```bash
+age-keygen
 ```
 
 ### Future improvements
@@ -96,6 +119,7 @@ just deploy-production
 
 #### Codebase and infrastructure improvements
 
+- Manage staging and production Cloudflare DNS records with Pulumi, importing existing records and protecting sensitive values with 1Password and Pulumi secrets.
 - Review access logs and exception tracebacks for sensitive information before broader production use.
 - Include the same unique request id in all API and service logs for each request, so related log entries are easy to find when multiple requests run at the same time.
 - Move login email sending and retries to a durable background worker so requests do not wait for SMTP. Save the token and email job together using a transactional outbox, return `202 Accepted` after committing, and preserve idempotency and token expiry handling across retries.
