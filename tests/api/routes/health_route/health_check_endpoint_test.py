@@ -12,13 +12,12 @@ from fastapi import status
 from redis.exceptions import RedisError
 from sqlalchemy.exc import OperationalError
 
-from lnkr.api.dependencies import get_cache
 from lnkr.config.application_settings import ApplicationEnvironment, application_settings
-from lnkr.main import app
 
 if TYPE_CHECKING:
     import pytest
     from httpx2 import AsyncClient
+    from redis.asyncio import Redis
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -48,12 +47,12 @@ async def test_health_check__database_failure(
     assert records[0].exc_info[1] is database_error
 
 
-async def test_health_check__redis_ping_exception(client: AsyncClient, caplog: pytest.LogCaptureFixture) -> None:
+async def test_health_check__redis_ping_exception(
+    client: AsyncClient, cache: Redis, caplog: pytest.LogCaptureFixture
+) -> None:
     cache_error = RedisError("cache unavailable")
-    cache = mock.AsyncMock()
-    cache.ping.side_effect = cache_error
 
-    with mock.patch.dict(app.dependency_overrides, {get_cache: lambda: cache}):
+    with mock.patch.object(cache, "ping", mock.AsyncMock(side_effect=cache_error)):
         response = await client.get(url="/health")
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
@@ -72,11 +71,10 @@ async def test_health_check__redis_ping_exception(client: AsyncClient, caplog: p
     assert records[0].exc_info[1] is cache_error
 
 
-async def test_health_check__redis_ping_false(client: AsyncClient, caplog: pytest.LogCaptureFixture) -> None:
-    cache = mock.AsyncMock()
-    cache.ping.return_value = False
-
-    with mock.patch.dict(app.dependency_overrides, {get_cache: lambda: cache}):
+async def test_health_check__redis_ping_false(
+    client: AsyncClient, cache: Redis, caplog: pytest.LogCaptureFixture
+) -> None:
+    with mock.patch.object(cache, "ping", mock.AsyncMock(return_value=False)):
         response = await client.get(url="/health")
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE

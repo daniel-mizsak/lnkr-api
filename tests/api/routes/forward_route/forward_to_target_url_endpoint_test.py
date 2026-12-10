@@ -4,7 +4,7 @@ Tests for the forward to target url endpoint.
 Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +17,8 @@ from lnkr.config.application_settings import application_settings
 from lnkr.models import Click, ClickSource
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from httpx2 import AsyncClient
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,8 +57,13 @@ async def test_forward_to_target_url__disabled_link(client: AsyncClient, slug: s
     assert error["type"] == "link_disabled"
 
 
-async def test_forward_to_target_url__expired_link(client: AsyncClient, slug: str, target_url: str) -> None:
-    expires_at = datetime(2026, 1, 1, tzinfo=UTC)
+@pytest.mark.usefixtures("frozen_now")
+async def test_forward_to_target_url__expired_link(
+    client: AsyncClient,
+    slug: str,
+    target_url: str,
+    expires_at: datetime,
+) -> None:
     await client.post(
         url=f"{application_settings.LINKS_PREFIX}",
         json={"slug": slug, "target_url": target_url, "expires_at": expires_at.isoformat()},
@@ -240,12 +247,13 @@ async def test_forward_to_target_url__active_link(client: AsyncClient, slug: str
     assert data["target_url"] == target_url
 
 
+@pytest.mark.usefixtures("frozen_now")
 async def test_forward_to_target_url__expired_link_with_extended_expiry(
     client: AsyncClient,
     slug: str,
     target_url: str,
+    expires_at: datetime,
 ) -> None:
-    expires_at = datetime(2026, 1, 1, tzinfo=UTC)
     await client.post(
         url=f"{application_settings.LINKS_PREFIX}",
         json={"slug": slug, "target_url": target_url, "expires_at": expires_at.isoformat()},
