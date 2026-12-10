@@ -86,7 +86,18 @@ def _limit_client(scope: str, rates: list[Rate]) -> Callable[[Redis, str], Await
     return limit
 
 
-limit_api_requests = _limit_client("general", [Rate(60, Duration.MINUTE, burst=120)])
+async def limit_api_requests(
+    cache: Annotated[Redis, Depends(get_cache)],
+    frontend_authenticated: Annotated[bool, Depends(check_frontend_api_key)],
+    client: Annotated[str, Depends(get_rate_limit_client)],
+) -> None:
+    """Limit requests per client, allowing more for frontend requests than for direct API calls."""
+    if frontend_authenticated:
+        await _enforce_limits(cache, "general-frontend", client, [Rate(120, Duration.MINUTE, burst=240)])
+    else:
+        await _enforce_limits(cache, "general-direct", client, [Rate(20, Duration.MINUTE), Rate(300, Duration.HOUR)])
+
+
 limit_verify_login_token = _limit_client("verify-login-token", [Rate(10, Duration.MINUTE), Rate(20, Duration.HOUR)])
 limit_refresh_auth_tokens = _limit_client("refresh-auth-tokens", [Rate(15, Duration.MINUTE)])
 limit_unlock_target_url = _limit_client(
@@ -100,11 +111,11 @@ async def limit_request_login_token(
     client: Annotated[str, Depends(get_rate_limit_client)],
     login_token_create: LoginTokenCreate,
 ) -> None:
-    """Limit login token requests per client and per client/email pair."""
+    """Limit login token requests per client and per email address across all clients."""
     await _enforce_limits(cache, "request-login-token", client, [Rate(5, Duration.MINUTE), Rate(50, Duration.DAY)])
     await _enforce_limits(
         cache,
         "send-login-token-email",
-        f"{client}:{login_token_create.email.casefold()}",
+        login_token_create.email.casefold(),
         [Rate(3, Duration.MINUTE * 15), Rate(10, Duration.DAY)],
     )

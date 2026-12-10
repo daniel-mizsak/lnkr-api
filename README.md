@@ -106,7 +106,7 @@ age-keygen
 
 #### Before the v1 release
 
-- Add a login email limit shared across clients. The current limit applies to each client and email pair. Verify client identification through the production proxy and frontend.
+- Verify that rate limits distinguish visitors through the production proxy and frontend.
 - Rehearse restoring an encrypted backup and document deployment, recovery, and rollback steps. Use the same pinned release image for the application and database migrations instead of `latest`.
 
 #### Features
