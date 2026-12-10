@@ -4,9 +4,9 @@ Tests for the unlock target url endpoint.
 Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 """
 
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+import pytest
 import time_machine
 from fastapi import status
 
@@ -14,6 +14,8 @@ from lnkr.api.dependencies.header import FRONTEND_API_KEY_HEADER
 from lnkr.config.application_settings import application_settings
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from httpx2 import AsyncClient
 
 
@@ -109,13 +111,14 @@ async def test_unlock_target_url__disabled_link(client: AsyncClient, slug: str, 
     assert error["type"] == "link_disabled"
 
 
+@pytest.mark.usefixtures("frozen_now")
 async def test_unlock_target_url__expired_link(
     client: AsyncClient,
     slug: str,
     target_url: str,
     password: str,
+    expires_at: datetime,
 ) -> None:
-    expires_at = datetime(2026, 1, 1, tzinfo=UTC)
     await client.post(
         url=f"{application_settings.LINKS_PREFIX}",
         json={
