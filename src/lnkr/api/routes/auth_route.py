@@ -14,6 +14,11 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi.templating import Jinja2Templates
 
 from lnkr.api.dependencies import get_geoip_reader, get_ip_address, get_session, get_user_agent, verify_frontend_api_key
+from lnkr.api.dependencies.rate_limit import (
+    limit_refresh_auth_tokens,
+    limit_request_login_token,
+    limit_verify_login_token,
+)
 from lnkr.config.application_settings import application_settings
 from lnkr.exceptions import LoginTokenDeliveryFailedError
 from lnkr.models import (
@@ -44,7 +49,11 @@ router = APIRouter(prefix=application_settings.AUTH_PREFIX, dependencies=[Depend
 email_templates = Jinja2Templates(directory="templates/email")
 
 
-@router.post("/request-login-token", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/request-login-token",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(limit_request_login_token)],
+)
 async def request_login_token_endpoint(
     login_token_create: LoginTokenCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -69,7 +78,6 @@ async def request_login_token_endpoint(
         country_code,
         user_agent,
     )
-    # TODO: Add stricter rate limiting.
     try:
         await send_email(message)
     except OSError as os_error:
@@ -78,7 +86,7 @@ async def request_login_token_endpoint(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/verify-login-token")
+@router.post("/verify-login-token", dependencies=[Depends(limit_verify_login_token)])
 async def verify_login_token_endpoint(
     login_token_verify: LoginTokenVerify,
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -91,7 +99,7 @@ async def verify_login_token_endpoint(
     return AuthTokensRead(access_token=access_token, refresh_token=refresh_token)
 
 
-@router.post("/refresh-auth-tokens")
+@router.post("/refresh-auth-tokens", dependencies=[Depends(limit_refresh_auth_tokens)])
 async def refresh_auth_tokens_endpoint(
     refresh_token_rotate: RefreshTokenRotate,
     session: Annotated[AsyncSession, Depends(get_session)],

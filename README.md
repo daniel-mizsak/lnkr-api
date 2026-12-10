@@ -34,7 +34,7 @@ Link manager REST API.
 - [Just](https://just.systems) as the command runner.
 - [Docker Compose](https://www.docker.com) for development and production.
 - [GitHub Actions](https://docs.github.com/en/actions) for CI/CD.
-- [Traefik](https://traefik.io) for reverse proxy and rate limiting.
+- [Traefik](https://traefik.io) for reverse proxy.
 - [Ansible](https://www.ansible.com) for provisioning and configuration management.
 - [Pulumi](https://www.pulumi.com) for infrastructure as code.
 - [1Password](https://1password.com) for secrets management.
@@ -104,15 +104,10 @@ age-keygen
 
 ### Future improvements
 
-#### Before the v1 release
-
-- Improve rate limiting for login token requests and verification, refresh token rotation, and password-protected link unlocking. Add per-email send limits and verify that client identification works through the production proxy and frontend.
-- Rehearse restoring an encrypted backup and document deployment, recovery, and rollback steps. Use the same pinned release image for the application and database migrations instead of `latest`.
-
 #### Features
 
 - Add sorting links by click count.
-- Add a callback URL to the request login token endpoint and include it in the login URL, restricting destinations to approved frontend locations.
+- Add a callback URL to the request login token endpoint and include it in the login URL?
 - Send email to confirm account deletion, with a link that calls the account deletion endpoint and redirects to a success page.
 - Allow users to reset click data for their links.
 - Make "reused links" show confirmation page before redirecting.
@@ -120,14 +115,17 @@ age-keygen
 #### Codebase and infrastructure improvements
 
 - Manage staging and production Cloudflare DNS records with Pulumi, importing existing records and protecting sensitive values with 1Password and Pulumi secrets.
+- Replace Traefik's TLS-ALPN challenge with a [Cloudflare DNS-01 challenge](https://go-acme.github.io/lego/dns/cloudflare/) using a scoped API token, because Cloudflare proxying prevents the current TLS challenge from reaching Traefik and leaves it serving a default self-signed certificate. Verify certificate issuance and renewal, then enable Cloudflare Full (strict) to validate the origin certificate.
 - Review access logs and exception tracebacks for sensitive information before broader production use.
 - Include the same unique request id in all API and service logs for each request, so related log entries are easy to find when multiple requests run at the same time.
 - Move login email sending and retries to a durable background worker so requests do not wait for SMTP. Save the token and email job together using a transactional outbox, return `202 Accepted` after committing, and preserve idempotency and token expiry handling across retries.
 - Unify and improve header policies (such as `Cache-Control`).
+- Document all possible response schemas in OpenAPI for each endpoint, including error responses, status codes, and response headers.
 - Update versioning to use header instead of /v1 versioning.
-- Add dedicated concurrency tests with separate database sessions and controlled synchronization to verify race-condition handling for login token consumption, user creation, refresh token rotation, and user link limits.
+- Add dedicated concurrency tests with separate database sessions and controlled synchronization to verify race-condition handling.
 - Add test to validate database migrations.
 - Automate staging deployment when a GitHub push occurs to the main branch and production deployment when a release is created.
+- Rehearse restoring an encrypted backup and document deployment, recovery, and rollback steps. Use the same pinned release image for the application and database migrations instead of `latest`.
 - Use `secrets_dir="/run/secrets"` for Docker secrets in production.
 
 <hr>

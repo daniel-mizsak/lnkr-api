@@ -4,12 +4,13 @@ Main module for the routes.
 Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from lnkr.api.dependencies.rate_limit import limit_api_requests
 from lnkr.api.routes import auth_route, click_route, forward_route, health_route, link_route, user_route
 from lnkr.config.application_settings import application_settings
 
-api_router = APIRouter()
+api_router = APIRouter(dependencies=[Depends(limit_api_requests)])
 
 api_router.include_router(health_route.router, prefix=application_settings.API_VERSION_PREFIX, tags=["health"])
 

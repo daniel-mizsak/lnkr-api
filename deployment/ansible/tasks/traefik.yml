@@ -24,29 +24,6 @@
     mode: "0755"
     state: directory
 
-- name: Create traefik dynamic configuration directory
-  ansible.builtin.file:
-    path: /deploy/traefik/dynamic
-    owner: "{{ application_user_name }}"
-    group: "{{ application_user_name }}"
-    mode: "0755"
-    state: directory
-
-- name: Add dynamic traefik rate limit configuration
-  ansible.builtin.template:
-    src: traefik/ratelimit.toml.j2
-    dest: /deploy/traefik/dynamic/ratelimit.toml
-    owner: "{{ application_user_name }}"
-    group: "{{ application_user_name }}"
-    mode: "0600"
-  vars:
-    redis_host: "{{ lookup('env', 'REDIS_HOST') }}"
-    redis_port: "{{ lookup('env', 'REDIS_PORT') }}"
-    redis_username: "{{ lookup('env', 'REDIS_USERNAME') }}"
-    redis_password: "{{ lookup('env', 'REDIS_PASSWORD') }}"
-    redis_database_traefik: "{{ lookup('env', 'REDIS_DATABASE_TRAEFIK') }}"
-  no_log: true
-
 - name: Create traefik network
   community.docker.docker_network:
     name: traefik

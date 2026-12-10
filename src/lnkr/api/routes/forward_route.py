@@ -18,6 +18,7 @@ from lnkr.api.dependencies import (
     get_user_agent,
 )
 from lnkr.api.dependencies.header import FRONTEND_API_KEY_HEADER, check_frontend_api_key
+from lnkr.api.dependencies.rate_limit import limit_unlock_target_url
 from lnkr.config.application_settings import application_settings
 from lnkr.exceptions import LinkPasswordRequiredError
 from lnkr.models import ClickCreate, ClickSource, IpAddress, LinkForward, LinkUnlock, UserAgent
@@ -74,7 +75,7 @@ async def forward_to_target_url_endpoint(
     return LinkForward(target_url=cached_link.target_url)
 
 
-@router.post("/{slug}/unlock", dependencies=[Depends(_set_no_store_header)])
+@router.post("/{slug}/unlock", dependencies=[Depends(_set_no_store_header), Depends(limit_unlock_target_url)])
 async def unlock_target_url_endpoint(
     slug: str,
     link_unlock: LinkUnlock,

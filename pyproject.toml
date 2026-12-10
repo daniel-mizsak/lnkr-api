@@ -13,9 +13,10 @@
     "argon2-cffi==25.1.0",
     "fastapi[standard]==0.165.0",
     "geoip2==5.4.0",
-    "httpx2==2.16.2",
+    "httpx2==2.17.0",
     "psycopg[binary]==3.3.9",
     "pydantic-settings==2.16.3",
+    "pyrate-limiter==4.6.0",
     "redis==8.2.0",
     "segno==1.6.6",
     "sentry-sdk==3.0.2",
@@ -34,12 +35,12 @@
     "ansible-lint==26.11.1",
     "beautifulsoup4==4.15.0",
     "coverage==7.18.0",
-    "prek==0.5.12",
+    "prek==0.6.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "testcontainers[postgres]==4.15.0",
     "time-machine==3.6.0",
-    "ty==0.0.114",
+    "ty==0.0.115",
     { include-group = "lint" },
   ]
   deployment = [
@@ -69,15 +70,15 @@
 # Pytest
 [tool.pytest]
   addopts = ["--import-mode=importlib"]
-  strict = true
-  testpaths = ["tests"]
-  asyncio_mode = "auto"
-  asyncio_default_fixture_loop_scope = "function"
   filterwarnings = [
     # Redis 8.4 conditional SET/DELEX are still marked experimental in redis-py.
     "ignore:Call to 'set' method with experimental usage of input argument/s 'ifeq':UserWarning",
     "ignore:Call to experimental method delex:UserWarning",
   ]
+  strict = true
+  testpaths = ["tests"]
+  asyncio_mode = "auto"
+  asyncio_default_fixture_loop_scope = "function"
 
 # Uv
 [tool.uv]

@@ -41,5 +41,3 @@ providers:
   swarm:
     exposedByDefault: false
     network: traefik
-  file:
-    directory: /etc/traefik/dynamic
