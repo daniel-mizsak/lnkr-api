@@ -11,7 +11,6 @@ services:
         max-file: "3"
     networks:
       - traefik
-      - redis
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]
       interval: 30s
@@ -20,11 +19,8 @@ services:
       start_period: 10s
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./dynamic:/etc/traefik/dynamic:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
 
 networks:
   traefik:
-    external: true
-  redis:
     external: true

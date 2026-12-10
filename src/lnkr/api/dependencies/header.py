@@ -43,9 +43,7 @@ def _api_key_matches(provided_api_key: str | None) -> bool:
     return hmac.compare_digest(provided_api_key.encode(), expected_api_key.encode())
 
 
-def get_ip_address(
-    x_client_ip: Annotated[str | None, Header(alias=CLIENT_IP_HEADER)] = None,
-) -> IpAddress:
+def get_ip_address(x_client_ip: Annotated[str | None, Header(alias=CLIENT_IP_HEADER)] = None) -> IpAddress:
     """Get IP address from request header."""
     if x_client_ip is None:
         return IpAddress()
@@ -62,9 +60,7 @@ def get_ip_address(
     return IpAddress(ip_address=str(ip_address))
 
 
-def get_user_agent(
-    user_agent: Annotated[str | None, Header(alias=USER_AGENT_HEADER)] = None,
-) -> UserAgent:
+def get_user_agent(user_agent: Annotated[str | None, Header(alias=USER_AGENT_HEADER)] = None) -> UserAgent:
     """Get user agent from request header."""
     if user_agent is None:
         return UserAgent()

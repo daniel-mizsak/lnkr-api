@@ -224,3 +224,11 @@ class AccessTokenSubjectInvalidError(LnkrError):
     def __init__(self) -> None:
         """Initialize with default error message."""
         super().__init__("Invalid token")
+
+
+class RateLimitExceededError(LnkrError):
+    """Raised when a client exceeds a request rate limit."""
+
+    def __init__(self) -> None:
+        """Initialize with default error message."""
+        super().__init__("Too many requests. Please try again later.")

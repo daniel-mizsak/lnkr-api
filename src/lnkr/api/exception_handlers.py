@@ -204,6 +204,14 @@ async def _access_token_subject_invalid_handler(
     return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": str(error)})
 
 
+async def _rate_limit_exceeded_handler(_request: Request, error: exceptions.RateLimitExceededError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={"detail": [{"msg": str(error), "type": "rate_limit_exceeded"}]},
+        headers=NO_STORE_HEADERS,
+    )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register only known domain errors; retain FastAPI's default handlers."""
     app.exception_handler(exceptions.FrontendApiKeyInvalidError)(_frontend_api_key_invalid_handler)
@@ -228,3 +236,4 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.exception_handler(exceptions.AccessTokenMissingError)(_access_token_missing_handler)
     app.exception_handler(exceptions.AccessTokenInvalidError)(_access_token_invalid_handler)
     app.exception_handler(exceptions.AccessTokenSubjectInvalidError)(_access_token_subject_invalid_handler)
+    app.exception_handler(exceptions.RateLimitExceededError)(_rate_limit_exceeded_handler)

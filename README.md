@@ -23,7 +23,7 @@ Link manager REST API.
 - [PostgreSQL](https://www.postgresql.org) as the SQL database.
 - [SQLAlchemy](https://www.sqlalchemy.org) for the Python SQL database interactions (ORM).
 - [Alembic](https://alembic.sqlalchemy.org) for database migrations.
-- [Redis](https://redis.io) for caching.
+- [Redis](https://redis.io) for caching and shared rate limits with [pyrate-limiter](https://pypi.org/project/pyrate-limiter/).
 - [GeoLite2](https://www.maxmind.com) for IP-based geolocation.
 - [Resend](https://resend.com)'s SMTP for passwordless email-based registration.
 - [JWT](https://www.jwt.io) (JSON Web Token) for endpoint authentication.
@@ -34,7 +34,7 @@ Link manager REST API.
 - [Just](https://just.systems) as the command runner.
 - [Docker Compose](https://www.docker.com) for development and production.
 - [GitHub Actions](https://docs.github.com/en/actions) for CI/CD.
-- [Traefik](https://traefik.io) for reverse proxy and rate limiting.
+- [Traefik](https://traefik.io) as the reverse proxy.
 - [Ansible](https://www.ansible.com) for provisioning and configuration management.
 - [Pulumi](https://www.pulumi.com) for infrastructure as code.
 - [1Password](https://1password.com) for secrets management.
@@ -106,7 +106,7 @@ age-keygen
 
 #### Before the v1 release
 
-- Improve rate limiting for login token requests and verification, refresh token rotation, and password-protected link unlocking. Add per-email send limits and verify that client identification works through the production proxy and frontend.
+- Add a login email limit shared across clients. The current limit applies to each client and email pair. Verify client identification through the production proxy and frontend.
 - Rehearse restoring an encrypted backup and document deployment, recovery, and rollback steps. Use the same pinned release image for the application and database migrations instead of `latest`.
 
 #### Features
