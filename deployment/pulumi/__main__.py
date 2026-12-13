@@ -1,5 +1,9 @@
 """
-Create and configure a Cloudflare R2 bucket.
+Services for lnkr-api.
+
+- Cloudflare R2
+- Cloudflare Zero Trust Tunnel
+- Cloudflare DNS
 
 Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 """
@@ -7,64 +11,19 @@ Copyright (C) 2026 "Daniel Mizsak" <daniel@mizsak.com>
 import os
 
 import pulumi
-import pulumi_cloudflare as cloudflare
+from backup import create_backup_bucket
+from dns_record import create_dns_record
+from tunnel import configure_tunnel, create_tunnel
 
-BACKUP_PREFIX = "application-database/"
-LOCK_SECONDS = 30 * 24 * 60 * 60
-MULTIPART_UPLOAD_ABORT_SECONDS = 7 * 24 * 60 * 60
-RETENTION_SECONDS = 90 * 24 * 60 * 60
+account_id = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+stack = pulumi.get_stack()
+hostname = pulumi.Config().require("hostname")
 
-r2_bucket_lnkr_api_backup = cloudflare.R2Bucket(
-    "r2_bucket_lnkr_api_backup",
-    account_id=os.environ["CLOUDFLARE_ACCOUNT_ID"],
-    name=os.environ["CLOUDFLARE_BUCKET_NAME"],
-    location="eeur",
-    storage_class="Standard",
-    opts=pulumi.ResourceOptions(protect=True),
-)
-
-# A compromised VPS cannot replace or delete a recent backup.
-r2_bucket_lnkr_api_backup_lock = cloudflare.R2BucketLock(
-    "r2_bucket_lnkr_api_backup_lock",
-    account_id=os.environ["CLOUDFLARE_ACCOUNT_ID"],
-    bucket_name=r2_bucket_lnkr_api_backup.name,
-    rules=[
-        {
-            "id": f"lock-{BACKUP_PREFIX.rstrip('/')}-30-days",
-            "condition": {
-                "max_age_seconds": LOCK_SECONDS,
-                "type": "Age",
-            },
-            "enabled": True,
-            "prefix": BACKUP_PREFIX,
-        }
-    ],
-    opts=pulumi.ResourceOptions(protect=True),
-)
-
-# Each encrypted dump is independent, so R2 can safely delete it after the retention window.
-r2_bucket_lnkr_api_backup_lifecycle = cloudflare.R2BucketLifecycle(
-    "r2_bucket_lnkr_api_backup_lifecycle",
-    account_id=os.environ["CLOUDFLARE_ACCOUNT_ID"],
-    bucket_name=r2_bucket_lnkr_api_backup.name,
-    rules=[
-        {
-            "id": f"delete-{BACKUP_PREFIX.rstrip('/')}-after-90-days",
-            "conditions": {"prefix": BACKUP_PREFIX},
-            "abort_multipart_uploads_transition": {
-                "condition": {
-                    "max_age": MULTIPART_UPLOAD_ABORT_SECONDS,
-                    "type": "Age",
-                },
-            },
-            "delete_objects_transition": {
-                "condition": {
-                    "max_age": RETENTION_SECONDS,
-                    "type": "Age",
-                },
-            },
-            "enabled": True,
-        }
-    ],
-    opts=pulumi.ResourceOptions(protect=True),
+create_backup_bucket(account_id, os.environ["CLOUDFLARE_BUCKET_NAME"])
+tunnel = create_tunnel(account_id, stack)
+tunnel_config = configure_tunnel(account_id, tunnel.id, hostname)
+create_dns_record(
+    zone_id=os.environ["CLOUDFLARE_ZONE_ID"],
+    hostname=hostname,
+    tunnel_config=tunnel_config,
 )

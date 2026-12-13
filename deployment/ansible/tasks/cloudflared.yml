@@ -1,0 +1,26 @@
+---
+- name: Create cloudflared directory
+  ansible.builtin.file:
+    path: /deploy/cloudflared
+    owner: "{{ application_user_name }}"
+    group: "{{ application_user_name }}"
+    mode: "0755"
+    state: directory
+
+- name: Copy cloudflared to host
+  ansible.builtin.copy:
+    src: cloudflared/
+    dest: /deploy/cloudflared
+    owner: "{{ application_user_name }}"
+    group: "{{ application_user_name }}"
+    mode: "0644"
+
+- name: Start cloudflared container
+  community.docker.docker_compose_v2:
+    project_src: /deploy/cloudflared
+    state: present
+    wait: true
+    wait_timeout: 60
+  environment:
+    CLOUDFLARE_TUNNEL_TOKEN: "{{ lookup('env', 'CLOUDFLARE_TUNNEL_TOKEN') }}"
+  no_log: true

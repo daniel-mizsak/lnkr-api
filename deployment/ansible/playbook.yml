@@ -66,6 +66,9 @@
         - SMTP_PASSWORD
         - FROM_EMAIL
 
+        # Cloudflared
+        - CLOUDFLARE_TUNNEL_TOKEN
+
         # GeoIP
         - GEOIP_ACCOUNT_ID
         - GEOIP_LICENSE_KEY
@@ -135,6 +138,10 @@
     - name: Import traefik tasks
       ansible.builtin.import_tasks:
         file: tasks/traefik.yml
+
+    - name: Import cloudflared tasks
+      ansible.builtin.import_tasks:
+        file: tasks/cloudflared.yml
 
     - name: Import geoip tasks
       ansible.builtin.import_tasks:
