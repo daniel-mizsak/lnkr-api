@@ -71,6 +71,7 @@
     detach: false # Let Docker wait for the service tasks to converge.
   timeout: 300
   environment:
+    # Deployment
     APPLICATION_NAME: "{{ application_name }}"
     APPLICATION_IMAGE: "{{ application_image }}"
     API_HOST: "{{ lookup('env', 'API_HOST') }}"
@@ -93,7 +94,9 @@
     # Postgres
     POSTGRES_HOST: "{{ lookup('env', 'POSTGRES_HOST') }}"
     POSTGRES_PORT: "{{ lookup('env', 'POSTGRES_PORT') }}"
+    POSTGRES_USERNAME: "{{ application_name }}"
     POSTGRES_PASSWORD: "{{ lookup('env', 'POSTGRES_PASSWORD') }}"
+    POSTGRES_DATABASE: "{{ application_name }}"
 
     # Redis
     REDIS_HOST: "{{ lookup('env', 'REDIS_HOST') }}"

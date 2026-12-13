@@ -52,7 +52,7 @@ ENV ENVIRONMENT=production
 ENV PATH="/app/.venv/bin:$PATH"
 
 COPY --chown=nonroot:nonroot healthcheck.py /app/healthcheck.py
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
     CMD ["python", "/app/healthcheck.py"]
 
 USER nonroot
