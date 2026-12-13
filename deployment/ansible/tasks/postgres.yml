@@ -1,4 +1,13 @@
 ---
+- name: Create postgres network
+  community.docker.docker_network:
+    name: postgres
+    state: present
+    driver: overlay
+    driver_options:
+      encrypted: "true"
+    attachable: true
+
 - name: Install psycopg2
   ansible.builtin.apt:
     package:
@@ -20,15 +29,6 @@
     owner: "{{ application_user_name }}"
     group: "{{ application_user_name }}"
     mode: "0644"
-
-- name: Create postgres network
-  community.docker.docker_network:
-    name: postgres
-    state: present
-    driver: overlay
-    driver_options:
-      encrypted: "true"
-    attachable: true
 
 - name: Start postgres container
   community.docker.docker_compose_v2:

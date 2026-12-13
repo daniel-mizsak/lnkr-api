@@ -138,6 +138,7 @@ publish-staging branch=`git symbolic-ref --short HEAD`:
     image_sha=$(gh run view "${run_id}" --json headSha --jq '.headSha') && \
     printf 'Successfully published: ghcr.io/daniel-mizsak/lnkr-api:sha-%s\n' "$image_sha"
 
+[confirm("Deploy to staging? (y/N)")]
 [group("deploy")]
 [working-directory("./deployment/ansible")]
 deploy-staging version:

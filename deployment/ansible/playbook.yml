@@ -28,6 +28,7 @@
         fail_msg: "Required environment variable {{ item }} is not set or is empty"
         quiet: true
       loop:
+        # Deployment
         - API_HOST
 
         # General

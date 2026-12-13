@@ -1,4 +1,13 @@
 ---
+- name: Create redis network
+  community.docker.docker_network:
+    name: redis
+    state: present
+    driver: overlay
+    driver_options:
+      encrypted: "true"
+    attachable: true
+
 - name: Create redis directory
   ansible.builtin.file:
     path: /deploy/redis
@@ -14,15 +23,6 @@
     owner: "{{ application_user_name }}"
     group: "{{ application_user_name }}"
     mode: "0644"
-
-- name: Create redis network
-  community.docker.docker_network:
-    name: redis
-    state: present
-    driver: overlay
-    driver_options:
-      encrypted: "true"
-    attachable: true
 
 - name: Start redis container
   community.docker.docker_compose_v2:
