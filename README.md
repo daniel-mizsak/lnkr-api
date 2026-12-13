@@ -66,7 +66,7 @@ just deploy-development
 
 Staging and production run on Ubuntu VPSs provisioned and hardened with [vps-setup](https://github.com/mlops-top/vps-setup).
 
-Create R2 bucket for backups:
+Each application stack manages its own R2 backup bucket, tunnel and DNS record.
 
 ```bash
 just pulumi-staging-stack-init

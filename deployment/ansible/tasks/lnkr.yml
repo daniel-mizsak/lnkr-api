@@ -75,6 +75,9 @@
     APPLICATION_IMAGE: "{{ application_image }}"
     API_HOST: "{{ lookup('env', 'API_HOST') }}"
 
+    # Uvicorn
+    FORWARDED_ALLOW_IPS: "{{ traefik_network_subnet }}"
+
     # General
     ENVIRONMENT: "{{ lookup('env', 'ENVIRONMENT') }}"
     APPLICATION_IMAGE_VERSION: "{{ application_image_version }}"
@@ -129,5 +132,21 @@
     - application_health.status == 200
     - application_health.json.environment | default('') == lookup('env', 'ENVIRONMENT')
     - application_health.json.version | default('') == application_image_version
+  retries: 12
+  delay: 5
+
+- name: Verify public HTTP to HTTPS redirect
+  # checkov:skip=CKV2_ANSIBLE_1:This unauthenticated probe must start over HTTP to verify the HTTPS redirect.
+  ansible.builtin.uri:
+    url: "http://{{ lookup('env', 'API_HOST') }}/v1/health"
+    use_netrc: false
+    follow_redirects: none
+    status_code: 301
+  delegate_to: localhost
+  become: false
+  register: application_redirect
+  until:
+    - application_redirect.status == 301
+    - application_redirect.location | default('') == 'https://' ~ lookup('env', 'API_HOST') ~ '/v1/health'
   retries: 12
   delay: 5

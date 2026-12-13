@@ -1,5 +1,5 @@
 ---
 name: lnkr-api
-description: Cloudflare R2 bucket for lnkr-api backups.
+description: Services for lnkr-api.
 runtime:
   name: python

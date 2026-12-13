@@ -1,5 +1,27 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/main/src/ansiblelint/schemas/tasks.json
 ---
+- name: Create traefik network
+  # Only attach trusted services. Traefik and Uvicorn trust forwarded headers from this subnet.
+  community.docker.docker_network:
+    name: traefik
+    state: present
+    driver: overlay
+    driver_options:
+      encrypted: "true"
+    attachable: true
+
+- name: Inspect traefik network
+  community.docker.docker_network_info:
+    name: traefik
+  register: traefik_network
+  until: traefik_network.network.IPAM.Config[0].Subnet | default('') | length > 0
+  retries: 5
+  delay: 1
+
+- name: Determine traefik network subnet
+  ansible.builtin.set_fact:
+    traefik_network_subnet: "{{ traefik_network.network.IPAM.Config[0].Subnet }}"
+
 - name: Create traefik directory
   ansible.builtin.file:
     path: /deploy/traefik
@@ -8,21 +30,22 @@
     mode: "0755"
     state: directory
 
-- name: Copy traefik to host
+- name: Copy traefik compose file to host
   ansible.builtin.copy:
-    src: traefik/
-    dest: /deploy/traefik
+    src: traefik/compose.yml
+    dest: /deploy/traefik/compose.yml
     owner: "{{ application_user_name }}"
     group: "{{ application_user_name }}"
     mode: "0644"
 
-- name: Create traefik certificate directory
-  ansible.builtin.file:
-    path: /deploy/traefik/certs
+- name: Configure traefik entry points and providers
+  ansible.builtin.template:
+    src: traefik/traefik.yml.j2
+    dest: /deploy/traefik/traefik.yml
     owner: "{{ application_user_name }}"
     group: "{{ application_user_name }}"
-    mode: "0755"
-    state: directory
+    mode: "0644"
+  register: traefik_static_config
 
 - name: Create traefik dynamic configuration directory
   ansible.builtin.file:
@@ -47,18 +70,10 @@
     redis_database_traefik: "{{ lookup('env', 'REDIS_DATABASE_TRAEFIK') }}"
   no_log: true
 
-- name: Create traefik network
-  community.docker.docker_network:
-    name: traefik
-    state: present
-    driver: overlay
-    driver_options:
-      encrypted: "true"
-    attachable: true
-
 - name: Start traefik container
   community.docker.docker_compose_v2:
     project_src: /deploy/traefik
     state: present
+    recreate: "{{ 'always' if traefik_static_config.changed else 'auto' }}"
     wait: true
     wait_timeout: 30
