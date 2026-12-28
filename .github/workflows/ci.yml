@@ -20,13 +20,13 @@ jobs:
   prek:
     permissions:
       contents: read
-    uses: daniel-mizsak/workflows/.github/workflows/prek.yml@92245e2677c21a319d87cc22d77a5841efe0e25f # v3.0.2
+    uses: daniel-mizsak/workflows/.github/workflows/prek.yml@cf7ddea1f4183759b6845c8f60e0a60ac9018ad7 # v5.0.0
 
   lint:
     permissions:
       contents: read
       pull-requests: write
-    uses: daniel-mizsak/workflows/.github/workflows/lint-cupcake.yml@92245e2677c21a319d87cc22d77a5841efe0e25f # v3.0.2
+    uses: daniel-mizsak/workflows/.github/workflows/lint-cupcake.yml@cf7ddea1f4183759b6845c8f60e0a60ac9018ad7 # v5.0.0
     with:
       megalinter-config: "./.github/linters/.megalinter.yml"
 
@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: daniel-mizsak/workflows/.github/workflows/python-ci.yml@92245e2677c21a319d87cc22d77a5841efe0e25f # v3.0.2
+    uses: daniel-mizsak/workflows/.github/workflows/python-ci.yml@cf7ddea1f4183759b6845c8f60e0a60ac9018ad7 # v5.0.0
     with:
       coverage: true
       codecov: true
